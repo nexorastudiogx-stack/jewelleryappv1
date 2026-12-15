@@ -209,6 +209,81 @@
     window.addEventListener("scroll", drawThread, {passive:true}); drawThread();
   }
 
+  // Gold dust moves behind the enquiry section, leaving its controls clear.
+  const contactCanvas = document.querySelector("#contact-dust");
+  const contactSection = document.querySelector("#contact");
+  const contactCtx = contactCanvas?.getContext("2d");
+  if (contactCtx && contactSection) {
+    let cw = 0, ch = 0, contactVisible = false, contactFrame = 0;
+    let mx = -1000, my = -1000, interacting = false, phaseShift = 0;
+    let dots = [];
+    function sizeContact() {
+      const box = contactCanvas.getBoundingClientRect();
+      cw = box.width; ch = box.height;
+      const scale = Math.min(devicePixelRatio || 1, 2);
+      contactCanvas.width = Math.round(cw * scale);
+      contactCanvas.height = Math.round(ch * scale);
+      contactCtx.setTransform(scale, 0, 0, scale, 0, 0);
+      dots = Array.from({length: cw < 700 ? 1600 : 4600}, (_, i) => {
+        const a = Math.random() * Math.PI * 2, mode = Math.random();
+        const r = mode < .28 ? .86 + (Math.random()-.5)*.035 :
+          mode < .48 ? .66 + (Math.random()-.5)*.035 :
+          mode < .78 ? .46 + .19*Math.cos(6*a) + (Math.random()-.5)*.04 :
+          .12 + Math.random()*.84;
+        return { side: i % 2 ? -1 : 1, a, r, phase: Math.random() * Math.PI * 2,
+          size: .5 + Math.random() * 1.45, dx: 0, dy: 0, vx: 0, vy: 0 };
+      });
+      if (reduced.matches) paintContact(0);
+    }
+    function paintContact(time) {
+      contactCtx.clearRect(0, 0, cw, ch);
+      const t = time * .001 + phaseShift;
+      const radius = Math.min(ch * .52, cw * .32);
+      contactCtx.fillStyle = "#e8bc74";
+      for (const p of dots) {
+        const a = p.a + t * .09 * p.side;
+        const ripple = 1 + .025 * Math.sin(a * 6 + t * .6);
+        const x = cw * (p.side < 0 ? .10 : .90) + Math.cos(a) * p.r * radius * ripple;
+        const y = ch * .5 + Math.sin(a) * p.r * radius * ripple;
+        if (!reduced.matches) {
+          const ax = x + p.dx - mx, ay = y + p.dy - my, d2 = ax*ax + ay*ay;
+          if (interacting && d2 > 1 && d2 < 8100) {
+            const d = Math.sqrt(d2), f = (1-d/90)*2.8;
+            p.vx += ax/d*f; p.vy += ay/d*f;
+          }
+          p.vx = (p.vx - p.dx*.035)*.82; p.vy = (p.vy - p.dy*.035)*.82;
+          p.dx += p.vx; p.dy += p.vy;
+        }
+        contactCtx.globalAlpha = .38 + .29 * Math.sin(t*1.8 + p.phase);
+        contactCtx.fillRect(x+p.dx, y+p.dy, p.size, p.size);
+      }
+      contactCtx.globalAlpha = 1;
+    }
+    function contactTick(time) {
+      contactFrame = 0;
+      if (!contactVisible) return;
+      paintContact(time);
+      if (!reduced.matches) contactFrame = requestAnimationFrame(contactTick);
+    }
+    function startContact() {
+      if (!contactFrame && contactVisible) contactFrame = requestAnimationFrame(contactTick);
+    }
+    contactSection.addEventListener("pointermove", e => {
+      const box = contactCanvas.getBoundingClientRect();
+      mx = e.clientX-box.left; my = e.clientY-box.top; interacting = true;
+    }, {passive:true});
+    ["pointerleave","pointercancel","pointerup"].forEach(type => contactSection.addEventListener(type, () => { interacting = false; }));
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(entries => {
+        contactVisible = entries[0].isIntersecting;
+        if (contactVisible) startContact();
+        else if (contactFrame) { cancelAnimationFrame(contactFrame); contactFrame = 0; }
+      }).observe(contactSection);
+    } else { contactVisible = true; startContact(); }
+    window.addEventListener("resize", () => { sizeContact(); startContact(); }, {passive:true});
+    sizeContact();
+  }
+
   // A locally rendered, slowly rotating filigree of light.
   const canvas = document.querySelector("#jewel-dust");
   const ctx = canvas.getContext("2d", { alpha: true });

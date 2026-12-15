@@ -111,6 +111,8 @@ h2{font-family:var(--serif);font-size:clamp(50px,7.5vw,118px);font-weight:400;li
 .service-list details p{color:var(--muted);padding:0 20px 22px 36px;line-height:1.7}
 .contact{position:relative;overflow:hidden;text-align:center;padding:clamp(85px,12vw,180px) 6%;background:#1e180f;isolation:isolate}
 .contact-glow{position:absolute;inset:-50%;z-index:-1;background:radial-gradient(ellipse,#514020 0%,#292012 25%,transparent 58%);animation:haze-drift 16s infinite alternate}
+.contact #contact-dust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;mask-image:radial-gradient(ellipse at center,rgba(0,0,0,.22) 0%,rgba(0,0,0,.7) 40%,#000 75%)}
+.contact-inner{position:relative;z-index:1}
 .contact .section-label{justify-content:center}.contact p{max-width:650px;margin:22px auto 28px}.contact-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
 .footer{padding:50px 7% 22px;background:var(--deep);border-top:1px solid var(--line)}
 .footer-top{display:grid;grid-template-columns:2fr 1fr 1.2fr 1fr;gap:25px;padding-bottom:40px}
