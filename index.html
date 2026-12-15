@@ -30,7 +30,7 @@
         <p class="hero-copy">Jewellery with a story, crafted for the moments you carry forever.</p>
         <a class="outline-button" href="#collections">Discover the collection <span>↗</span></a>
       </div>
-      <div class="hero-bottom"><a href="#heritage" class="scroll-cue"><span>↓</span> Scroll to explore</a><span class="hero-index">01 / 05</span></div>
+      <div class="hero-bottom"><a href="#heritage" class="scroll-cue"><span>↓</span> Scroll to explore</a><span class="hero-index" id="shape-indicator" aria-hidden="true">01 / 05 · Mandala</span></div>
     </section>
 
     <section class="heritage section-wrap" id="heritage">
@@ -69,6 +69,15 @@
         <article class="collection-card reveal"><button class="card-image" data-collection="silver" aria-label="Explore silver jewellery"><img src="assets/silver.jpg" alt="Ornate sterling silver jewellery" loading="lazy" /><span class="card-arrow">↗</span></button><div class="card-meta"><span>01 / Sterling silver</span><span>92.5</span></div><h3>Silver Jewellery</h3><button class="text-link" data-collection="silver">Explore silver <span>↗</span></button></article>
         <article class="collection-card reveal"><button class="card-image" data-collection="gold" aria-label="Explore gold jewellery"><img src="assets/gold.jpg" alt="Traditional gold necklace and earrings on silk" loading="lazy" /><span class="card-arrow">↗</span></button><div class="card-meta"><span>02 / Gold</span><span>Heritage</span></div><h3>Gold Jewellery</h3><button class="text-link" data-collection="gold">Explore gold <span>↗</span></button></article>
       </div>
+      <div class="catalogue" id="pieces">
+        <div class="catalogue-head"><div><p class="section-label">The catalogue</p><h3>Explore the <em>pieces.</em></h3></div>
+          <div class="catalogue-filters" aria-label="Filter products">
+            <button data-filter="All" aria-pressed="true">All</button><button data-filter="Gold" aria-pressed="false">Gold</button><button data-filter="Silver" aria-pressed="false">Silver</button>
+          </div>
+        </div>
+        <div class="product-grid" id="product-grid"></div>
+        <button class="outline-button more-products" id="more-products" type="button">View all pieces <span>↓</span></button>
+      </div>
     </section>
 
     <section class="craft section-wrap" id="craft">
@@ -80,6 +89,7 @@
         <details><summary><span>03</span> Polishing <b>+</b></summary><p>Refresh the finish of your silver and gold ornaments with careful polishing.</p></details>
         <details><summary><span>04</span> Silver &amp; gold exchange <b>+</b></summary><p>Visit the workshop for an assessment and a clear explanation of exchange options.</p></details>
       </div></div>
+      <svg class="craft-thread" viewBox="0 0 1000 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 74 C150 8 220 106 365 58 S565 4 685 52 S845 112 1000 22" pathLength="1"/></svg>
     </section>
 
     <section class="contact" id="contact"><div class="contact-glow" aria-hidden="true"></div><div class="contact-inner" id="enquire">
@@ -89,7 +99,8 @@
     </div></section>
   </main>
   <footer class="footer"><div class="footer-top"><a class="wordmark" href="#top"><span>Panduranga</span><small>Jewellery Works</small></a><div><strong>Visit</strong><p>Doddapete, Kunigal<br />Karnataka 562170</p></div><div><strong>Contact</strong><a href="tel:+919606496720">+91 96064 96720</a><a href="tel:+919036647501">+91 90366 47501</a></div><div><strong>Explore</strong><a href="#collections">Collection</a><a href="#craft">The craft</a><a href="#top">Back to top ↑</a></div></div><div class="footer-bottom"><span>© <span id="year">2026</span> Panduranga Jewellery Works</span><span>Kunigal · Since 1989</span></div></footer>
-  <dialog id="collection-dialog" aria-labelledby="dialog-title"><button class="dialog-close" aria-label="Close collection">×</button><div class="dialog-content"><p class="section-label">The collection</p><h2 id="dialog-title"></h2><p id="dialog-copy"></p><div id="dialog-items" class="dialog-items"></div><a id="dialog-enquire" class="gold-button" target="_blank" rel="noopener noreferrer">Enquire on WhatsApp ↗</a></div></dialog>
+  <dialog id="collection-dialog" aria-labelledby="dialog-title"><button class="dialog-close" aria-label="Close collection">×</button><img id="dialog-image" alt="" hidden /><div class="dialog-content"><p class="section-label">The collection</p><h2 id="dialog-title"></h2><p id="dialog-copy"></p><div id="dialog-items" class="dialog-items"></div><a id="dialog-enquire" class="gold-button" target="_blank" rel="noopener noreferrer">Enquire on WhatsApp ↗</a></div></dialog>
+  <script src="products.js" defer></script>
   <script src="app.js" defer></script>
 </body>
 </html>

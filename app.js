@@ -35,11 +35,14 @@
     }
   };
   const dialog = document.querySelector("#collection-dialog");
+  const dialogImage = document.querySelector("#dialog-image");
   let lastTrigger;
   document.querySelectorAll("[data-collection]").forEach(button => button.addEventListener("click", () => {
     const data = collections[button.dataset.collection];
     if (!data) return;
     lastTrigger = button;
+    dialogImage.hidden = true;
+    document.querySelector("#dialog-items").hidden = false;
     document.querySelector("#dialog-title").textContent = data.title;
     document.querySelector("#dialog-copy").textContent = data.copy;
     document.querySelector("#dialog-items").replaceChildren(...data.items.map(item => {
@@ -57,6 +60,52 @@
     }
   });
   dialog.addEventListener("close", () => lastTrigger?.focus());
+
+  const products = window.PANDURANGA_PRODUCTS || [];
+  const grid = document.querySelector("#product-grid");
+  const more = document.querySelector("#more-products");
+  let filter = "All", expanded = false;
+  function showProduct(product, trigger) {
+    lastTrigger = trigger;
+    dialogImage.src = "assets/products/" + product.file;
+    dialogImage.alt = product.name;
+    dialogImage.hidden = false;
+    document.querySelector("#dialog-title").textContent = product.name;
+    document.querySelector("#dialog-copy").textContent = product.metal === "Silver" ?
+      "Sterling silver jewellery. Enquire for available sizes and designs." :
+      "Traditional gold jewellery. Enquire for available sizes and designs.";
+    document.querySelector("#dialog-items").hidden = true;
+    document.querySelector("#dialog-enquire").href = "https://wa.me/919606496720?text=" +
+      encodeURIComponent("Hello Panduranga Jewellery Works, I would like to enquire about " + product.name + ".");
+    dialog.showModal();
+  }
+  function renderProducts() {
+    const matches = products.filter(p => filter === "All" || p.metal === filter);
+    const shown = expanded ? matches : matches.slice(0, 8);
+    grid.replaceChildren(...shown.map(product => {
+      const card = document.createElement("article"); card.className = "product-card";
+      const button = document.createElement("button"); button.type = "button"; button.className = "product-open";
+      button.setAttribute("aria-label", "View " + product.name);
+      const image = document.createElement("img");
+      image.src = "assets/products/" + product.file; image.alt = product.name; image.loading = "lazy";
+      const arrow = document.createElement("span"); arrow.className = "product-arrow"; arrow.textContent = "↗";
+      button.append(image, arrow);
+      const meta = document.createElement("p"); meta.className = "product-metal"; meta.textContent = product.metal;
+      const title = document.createElement("h4"); title.textContent = product.name;
+      button.addEventListener("click", () => showProduct(product, button));
+      card.append(button, meta, title); return card;
+    }));
+    more.hidden = matches.length <= 8;
+    more.innerHTML = expanded ? "Show fewer pieces <span>↑</span>" : "View all pieces <span>↓</span>";
+    more.setAttribute("aria-expanded", String(expanded));
+  }
+  document.querySelectorAll("[data-filter]").forEach(button => button.addEventListener("click", () => {
+    filter = button.dataset.filter; expanded = false;
+    document.querySelectorAll("[data-filter]").forEach(b => b.setAttribute("aria-pressed", String(b === button)));
+    renderProducts();
+  }));
+  more.addEventListener("click", () => { expanded = !expanded; renderProducts(); });
+  renderProducts();
 
   if ("IntersectionObserver" in window && !reduced.matches) {
     const observer = new IntersectionObserver(entries => entries.forEach(entry => {
@@ -108,13 +157,67 @@
   window.addEventListener("resize", updateNotes, {passive: true});
   document.querySelectorAll("[data-note-select]").forEach((button, i) => button.addEventListener("click", () => activateNote(i)));
 
+  // The jewellery study responds gently to a hand or pointer without adding a cursor.
+  const study = document.querySelector(".notes-visual");
+  const shimmer = document.createElement("canvas");
+  shimmer.className = "study-shimmer"; shimmer.setAttribute("aria-hidden", "true"); study.append(shimmer);
+  const sc = shimmer.getContext("2d");
+  if (sc && !reduced.matches) {
+    let sw = 0, sh = 0, mx = -1000, my = -1000, hovering = false, studyVisible = false;
+    const dust = Array.from({length: 330}, () => ({
+      x: Math.random(), y: Math.random(), dx: 0, dy: 0, vx: 0, vy: 0,
+      size: .5 + Math.random() * 1.3, phase: Math.random() * Math.PI * 2
+    }));
+    function sizeStudy() {
+      const r = study.getBoundingClientRect(); sw = r.width; sh = r.height;
+      const scale = Math.min(devicePixelRatio || 1, 2);
+      shimmer.width = sw * scale; shimmer.height = sh * scale;
+      sc.setTransform(scale, 0, 0, scale, 0, 0);
+    }
+    study.addEventListener("pointermove", e => {
+      const r = study.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; hovering = true;
+    }, {passive:true});
+    ["pointerleave","pointercancel","pointerup"].forEach(type => study.addEventListener(type, () => { hovering = false; }));
+    new IntersectionObserver(e => { studyVisible = e[0].isIntersecting; }).observe(study);
+    function paintStudy(time) {
+      if (studyVisible) {
+        sc.clearRect(0, 0, sw, sh);
+        for (const p of dust) {
+          const x = p.x * sw + Math.sin(time * .0007 + p.phase) * 9;
+          const y = p.y * sh + Math.cos(time * .0008 + p.phase) * 9;
+          const ax = x + p.dx - mx, ay = y + p.dy - my, d = Math.sqrt(ax*ax + ay*ay);
+          if (hovering && d > .1 && d < 85) {
+            const f = (1-d/85)*2.5; p.vx += ax/d*f; p.vy += ay/d*f;
+          }
+          p.vx = (p.vx - p.dx*.035)*.82; p.vy = (p.vy - p.dy*.035)*.82;
+          p.dx += p.vx; p.dy += p.vy;
+          sc.fillStyle = "rgba(255,214,143," + (.18 + .16*Math.sin(time*.0016+p.phase)) + ")";
+          sc.fillRect(x+p.dx, y+p.dy, p.size, p.size);
+        }
+      }
+      requestAnimationFrame(paintStudy);
+    }
+    new ResizeObserver(sizeStudy).observe(study); sizeStudy(); requestAnimationFrame(paintStudy);
+  }
+  const thread = document.querySelector(".craft-thread path");
+  if (thread && !reduced.matches) {
+    function drawThread() {
+      const r = thread.closest(".craft-thread").getBoundingClientRect();
+      const progress = Math.max(0, Math.min(1, (innerHeight - r.top) / (innerHeight * .75)));
+      thread.style.strokeDashoffset = String(1 - progress);
+    }
+    window.addEventListener("scroll", drawThread, {passive:true}); drawThread();
+  }
+
   // A locally rendered, slowly rotating filigree of light.
   const canvas = document.querySelector("#jewel-dust");
   const ctx = canvas.getContext("2d", { alpha: true });
   if (!ctx) return;
   let width = 0, height = 0, dpr = 1, particles = [], frame = 0, last = 0;
-  let pointerX = 0, pointerY = 0, targetX = 0, targetY = 0, visible = true;
-  let mouseX = 0, mouseY = 0, mouseActive = false, lastDraw = 0;
+  let visible = true, mouseX = -1000, mouseY = -1000, mouseActive = false, lastDraw = 0;
+  let shapeIndex = 0, morphStart = -Infinity, lastMorph = -Infinity, morphing = false;
+  let lastMorphX = -1000, lastMorphY = -1000;
+  const shapeNames = ["Mandala", "Lotus", "Diamond", "Pendant", "Star"];
   let seed = 78421;
   const random = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
   const TAU = Math.PI * 2;
@@ -130,7 +233,19 @@
       else if (mode < .82) r = .27 + .08 * Math.cos(a * 8) + (random() - .5) * .05;
       else if (mode < .90) r = .12 + (random() - .5) * .07;
       else r = Math.pow(random(), .65) * 1.2;
-      particles.push({ a, r, phase: random() * TAU, size: .35 + random() * 1.25, alpha: .22 + random() * .72, band: Math.floor(random() * 3), dx: 0, dy: 0, vx: 0, vy: 0 });
+      const c = Math.cos(a), s = Math.sin(a);
+      const flower = r * (.72 + .28 * Math.cos(5*a));
+      const diamond = r * 1.08 / (Math.abs(c) + Math.abs(s));
+      const star = r * (.65 + .35 * Math.pow((1 + Math.cos(8*a))/2, 3));
+      const shapes = [
+        [r*c, r*s*.95],
+        [flower*c, flower*s],
+        [diamond*c, diamond*s],
+        [r*c*(.72 + .24*s), r*s*1.08],
+        [star*c, star*s]
+      ];
+      const [x,y] = shapes[shapeIndex];
+      particles.push({ r, shapes, x, y, fromX:x, fromY:y, size: .35 + random() * 1.25, alpha: .22 + random() * .72, band: Math.floor(random() * 3), dx: 0, dy: 0, vx: 0, vy: 0 });
     }
   }
   function resize() {
@@ -144,45 +259,39 @@
     const dt = lastDraw ? Math.min(2, Math.max(.5, (time - lastDraw) / 33.33)) : 1;
     lastDraw = time;
     ctx.clearRect(0, 0, width, height);
-    pointerX += (targetX - pointerX) * .035;
-    pointerY += (targetY - pointerY) * .035;
     const t = time * .001, radius = Math.min(width * .29, height * .43);
-    const cx = width * .5 + pointerX * 12, cy = height * .51 + pointerY * 10;
+    const cx = width * .5, cy = height * .51;
     const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius * 1.28);
     glow.addColorStop(0, "rgba(230,174,83,.12)");
     glow.addColorStop(.6, "rgba(180,117,43,.055)");
     glow.addColorStop(1, "rgba(100,68,29,0)");
     ctx.fillStyle = glow; ctx.fillRect(0, 0, width, height);
-    const influence = width < 700 ? 75 : 125;
-    if (mouseActive && !reduced.matches) {
-      const light = ctx.createRadialGradient(mouseX, mouseY, 0, mouseX, mouseY, influence);
-      light.addColorStop(0, "rgba(255,218,145,.20)");
-      light.addColorStop(.35, "rgba(226,169,83,.085)");
-      light.addColorStop(1, "rgba(200,135,55,0)");
-      ctx.fillStyle = light; ctx.fillRect(mouseX-influence, mouseY-influence, influence*2, influence*2);
-    }
-    const spin = t * .045;
+    const spin = t * .045, cosSpin = Math.cos(spin), sinSpin = Math.sin(spin);
+    const progress = morphing ? Math.min(1, Math.max(0, (time - morphStart) / 1450)) : 1;
+    const ease = progress < .5 ? 4*progress*progress*progress : 1-Math.pow(-2*progress+2,3)/2;
+    if (progress >= 1) morphing = false;
     for (let band = 0; band < 3; band++) {
       ctx.fillStyle = ["#b57c37", "#e1af63", "#ffe1a1"][band];
       for (const p of particles) {
         if (p.band !== band) continue;
-        const angle = p.a + spin * (1 + p.r * .12);
-        const wave = Math.sin(p.phase + t * 1.35 + p.a * 3);
-        const r = radius * (p.r + wave * .008);
-        const baseX = cx + Math.cos(angle) * r;
-        const baseY = cy + Math.sin(angle) * r * .95;
+        const [tx, ty] = p.shapes[shapeIndex];
+        p.x = p.fromX + (tx - p.fromX) * ease;
+        p.y = p.fromY + (ty - p.fromY) * ease;
+        const wave = Math.sin(t * 1.35 + p.r * 16 + p.x * 5);
+        const baseX = cx + (p.x*cosSpin - p.y*sinSpin) * radius + wave*1.2;
+        const baseY = cy + (p.x*sinSpin + p.y*cosSpin) * radius + wave*1.2;
         if (!reduced.matches) {
           if (mouseActive) {
             const ax = baseX + p.dx - mouseX, ay = baseY + p.dy - mouseY;
-            const distance = Math.sqrt(ax * ax + ay * ay);
-            if (distance < influence && distance > .01) {
-              const force = (1 - distance / influence) * 3.8 * dt;
-              p.vx += (ax / distance - ay / distance * .36) * force;
-              p.vy += (ay / distance + ax / distance * .36) * force;
+            const squared = ax * ax + ay * ay, range = width < 700 ? 75 : 125;
+            if (squared > .001 && squared < range * range) {
+              const distance = Math.sqrt(squared), force = (1 - distance / range) * 4.6 * dt;
+              p.vx += (ax / distance - ay / distance * .4) * force;
+              p.vy += (ay / distance + ax / distance * .4) * force;
             }
           }
-          p.vx = (p.vx - p.dx * .024 * dt) * Math.pow(.83, dt);
-          p.vy = (p.vy - p.dy * .024 * dt) * Math.pow(.83, dt);
+          p.vx = (p.vx - p.dx * .024 * dt) * .83;
+          p.vy = (p.vy - p.dy * .024 * dt) * .83;
           p.dx += p.vx * dt; p.dy += p.vy * dt;
         }
         const x = baseX + p.dx, y = baseY + p.dy;
@@ -196,20 +305,31 @@
     if (visible && !reduced.matches && time - last > 30) { draw(time); last = time; }
     frame = requestAnimationFrame(tick);
   }
-  function trackPointer(e) {
+  function trackParticles(e) {
     const r = canvas.getBoundingClientRect();
     mouseX = e.clientX - r.left; mouseY = e.clientY - r.top;
     mouseActive = mouseX >= 0 && mouseX <= r.width && mouseY >= 0 && mouseY <= r.height;
-    targetX = ((e.clientX - r.left) / r.width - .5) * 2;
-    targetY = ((e.clientY - r.top) / r.height - .5) * 2;
+    const now = performance.now();
+    if (e.type === "pointermove" && now - lastMorph > 2400 &&
+      Math.hypot(mouseX-lastMorphX, mouseY-lastMorphY) > 160) changeShape(now);
   }
-  canvas.parentElement.addEventListener("pointermove", trackPointer, {passive:true});
-  canvas.parentElement.addEventListener("pointerdown", trackPointer, {passive:true});
-  function releasePointer() { mouseActive = false; targetX = 0; targetY = 0; }
-  canvas.parentElement.addEventListener("pointerleave", releasePointer);
-  canvas.parentElement.addEventListener("pointercancel", releasePointer);
-  canvas.parentElement.addEventListener("pointerup", e => { if (e.pointerType !== "mouse") releasePointer(); });
-  window.addEventListener("blur", releasePointer);
+  function changeShape(now = performance.now()) {
+    if (reduced.matches || now - lastMorph < 700) return;
+    particles.forEach(p => { p.fromX = p.x; p.fromY = p.y; });
+    shapeIndex = (shapeIndex + 1) % shapeNames.length;
+    morphStart = now; lastMorph = now; morphing = true;
+    lastMorphX = mouseX; lastMorphY = mouseY;
+    document.querySelector("#shape-indicator").textContent =
+      String(shapeIndex + 1).padStart(2, "0") + " / 05 · " + shapeNames[shapeIndex];
+  }
+  function releaseParticles() { mouseActive = false; }
+  canvas.parentElement.addEventListener("pointerenter", e => { trackParticles(e); changeShape(); }, {passive:true});
+  canvas.parentElement.addEventListener("pointermove", trackParticles, {passive:true});
+  canvas.parentElement.addEventListener("pointerdown", e => { trackParticles(e); changeShape(); }, {passive:true});
+  canvas.parentElement.addEventListener("pointerleave", releaseParticles);
+  canvas.parentElement.addEventListener("pointercancel", releaseParticles);
+  canvas.parentElement.addEventListener("pointerup", e => { if (e.pointerType !== "mouse") releaseParticles(); });
+  window.addEventListener("blur", releaseParticles);
   if ("IntersectionObserver" in window) {
     new IntersectionObserver(entries => { visible = entries[0].isIntersecting; }, {threshold: 0}).observe(canvas.parentElement);
   }

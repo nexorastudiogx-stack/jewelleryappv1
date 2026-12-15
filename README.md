@@ -14,7 +14,9 @@ Or deploy the repository on Vercel as a static site with no build command and th
 
 ## Features
 
-- Animated gold particle filigree with pointer response
+- Animated gold particle filigree and a pointer-responsive jewellery study
+- Individual gold and silver product cards, filters and product enquiries
+- A scroll-drawn gold thread in the craft section
 - Scroll reveals and changing jewellery studies
 - Responsive navigation and mobile layout
 - Gold and silver collection dialogs
@@ -24,6 +26,6 @@ Or deploy the repository on Vercel as a static site with no build command and th
 
 ## Content and assets
 
-Business details were taken from the existing public Panduranga site. The jewellery and workshop images are **AI-generated concept imagery**, not verified photographs of the shop or its stock. Replace them with approved product photographs before using this as the live business website. Confirm contact details and the spelling of the business name with the owner before launch.
+Business details and individual catalogue images were taken from the existing public Panduranga site. Confirm the owner has permission to reuse the catalogue photographs before launch. The editorial jewellery and workshop images are **AI-generated concept imagery**, not verified photographs of the shop or its stock. Replace them with approved photographs before going live. Confirm contact details and the spelling of the business name with the owner before launch.
 
 Cormorant Garamond and DM Sans are distributed under the SIL Open Font License. See the license files in `assets`.
