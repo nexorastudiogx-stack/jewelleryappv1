@@ -114,6 +114,7 @@
   if (!ctx) return;
   let width = 0, height = 0, dpr = 1, particles = [], frame = 0, last = 0;
   let pointerX = 0, pointerY = 0, targetX = 0, targetY = 0, visible = true;
+  let mouseX = 0, mouseY = 0, mouseActive = false, lastDraw = 0;
   let seed = 78421;
   const random = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
   const TAU = Math.PI * 2;
@@ -129,7 +130,7 @@
       else if (mode < .82) r = .27 + .08 * Math.cos(a * 8) + (random() - .5) * .05;
       else if (mode < .90) r = .12 + (random() - .5) * .07;
       else r = Math.pow(random(), .65) * 1.2;
-      particles.push({ a, r, phase: random() * TAU, size: .35 + random() * 1.25, alpha: .22 + random() * .72, band: Math.floor(random() * 3) });
+      particles.push({ a, r, phase: random() * TAU, size: .35 + random() * 1.25, alpha: .22 + random() * .72, band: Math.floor(random() * 3), dx: 0, dy: 0, vx: 0, vy: 0 });
     }
   }
   function resize() {
@@ -140,6 +141,8 @@
     draw(0);
   }
   function draw(time) {
+    const dt = lastDraw ? Math.min(2, Math.max(.5, (time - lastDraw) / 33.33)) : 1;
+    lastDraw = time;
     ctx.clearRect(0, 0, width, height);
     pointerX += (targetX - pointerX) * .035;
     pointerY += (targetY - pointerY) * .035;
@@ -150,6 +153,14 @@
     glow.addColorStop(.6, "rgba(180,117,43,.055)");
     glow.addColorStop(1, "rgba(100,68,29,0)");
     ctx.fillStyle = glow; ctx.fillRect(0, 0, width, height);
+    const influence = width < 700 ? 75 : 125;
+    if (mouseActive && !reduced.matches) {
+      const light = ctx.createRadialGradient(mouseX, mouseY, 0, mouseX, mouseY, influence);
+      light.addColorStop(0, "rgba(255,218,145,.20)");
+      light.addColorStop(.35, "rgba(226,169,83,.085)");
+      light.addColorStop(1, "rgba(200,135,55,0)");
+      ctx.fillStyle = light; ctx.fillRect(mouseX-influence, mouseY-influence, influence*2, influence*2);
+    }
     const spin = t * .045;
     for (let band = 0; band < 3; band++) {
       ctx.fillStyle = ["#b57c37", "#e1af63", "#ffe1a1"][band];
@@ -158,8 +169,23 @@
         const angle = p.a + spin * (1 + p.r * .12);
         const wave = Math.sin(p.phase + t * 1.35 + p.a * 3);
         const r = radius * (p.r + wave * .008);
-        const x = cx + Math.cos(angle) * r;
-        const y = cy + Math.sin(angle) * r * .95;
+        const baseX = cx + Math.cos(angle) * r;
+        const baseY = cy + Math.sin(angle) * r * .95;
+        if (!reduced.matches) {
+          if (mouseActive) {
+            const ax = baseX + p.dx - mouseX, ay = baseY + p.dy - mouseY;
+            const distance = Math.sqrt(ax * ax + ay * ay);
+            if (distance < influence && distance > .01) {
+              const force = (1 - distance / influence) * 3.8 * dt;
+              p.vx += (ax / distance - ay / distance * .36) * force;
+              p.vy += (ay / distance + ax / distance * .36) * force;
+            }
+          }
+          p.vx = (p.vx - p.dx * .024 * dt) * Math.pow(.83, dt);
+          p.vy = (p.vy - p.dy * .024 * dt) * Math.pow(.83, dt);
+          p.dx += p.vx * dt; p.dy += p.vy * dt;
+        }
+        const x = baseX + p.dx, y = baseY + p.dy;
         ctx.globalAlpha = p.alpha * (.75 + .25 * wave);
         ctx.fillRect(x, y, p.size, p.size);
       }
@@ -170,12 +196,20 @@
     if (visible && !reduced.matches && time - last > 30) { draw(time); last = time; }
     frame = requestAnimationFrame(tick);
   }
-  canvas.parentElement.addEventListener("pointermove", e => {
+  function trackPointer(e) {
     const r = canvas.getBoundingClientRect();
+    mouseX = e.clientX - r.left; mouseY = e.clientY - r.top;
+    mouseActive = mouseX >= 0 && mouseX <= r.width && mouseY >= 0 && mouseY <= r.height;
     targetX = ((e.clientX - r.left) / r.width - .5) * 2;
     targetY = ((e.clientY - r.top) / r.height - .5) * 2;
-  });
-  canvas.parentElement.addEventListener("pointerleave", () => { targetX = 0; targetY = 0; });
+  }
+  canvas.parentElement.addEventListener("pointermove", trackPointer, {passive:true});
+  canvas.parentElement.addEventListener("pointerdown", trackPointer, {passive:true});
+  function releasePointer() { mouseActive = false; targetX = 0; targetY = 0; }
+  canvas.parentElement.addEventListener("pointerleave", releasePointer);
+  canvas.parentElement.addEventListener("pointercancel", releasePointer);
+  canvas.parentElement.addEventListener("pointerup", e => { if (e.pointerType !== "mouse") releasePointer(); });
+  window.addEventListener("blur", releasePointer);
   if ("IntersectionObserver" in window) {
     new IntersectionObserver(entries => { visible = entries[0].isIntersecting; }, {threshold: 0}).observe(canvas.parentElement);
   }
